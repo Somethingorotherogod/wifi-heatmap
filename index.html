@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wi-Fi Floor Map</title>
+<meta name="claude:search" content="A phone app that maps Wi-Fi and internet speed around a home. You walk with the camera on and it paints a colour heat-map carpet on the floor, with floating speed bubbles showing Mbps at each spot. Includes a top-down map view, a demo walk-through and a speed legend. Similar to a Wi-Fi survey or signal heatmap tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WiFi Map">
+<meta name="theme-color" content="#0b0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+/* VOICE: a calm, confident field instrument; few words, big live number.
+   IDEA: a surveyor's thermal camera — the floor itself becomes the readout.
+   PICTURE: the live camera view with a glowing heat carpet and floating speed orbs.
+   COLOUR and TYPE: night-black glass panels, heat scale red→amber→green→cyan; system SF type, tabular numbers.
+   LAYOUT: full-bleed viewfinder, reading at top, controls in a bottom dock, minimap bottom-left. */
+:root{--bg:#0b0f14;--panel:rgba(12,16,22,.72);--ink:#f3f6f9;--dim:#9aa7b4;--line:rgba(255,255,255,.12);--acc:#3bd48a;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+#cam,#cv{position:fixed;inset:0;width:100%;height:100%}
+#cam{object-fit:cover;background:#05070a}
+#cv{touch-action:none}
+/* start screen */
+#start{position:fixed;inset:0;overflow:auto;padding:calc(var(--safe-t) + 28px) 22px calc(var(--safe-b) + 28px);background:radial-gradient(120% 70% at 50% 100%,#123a2b 0%,#0b0f14 60%);z-index:10}
+#start .wrap{max-width:460px;margin:0 auto;display:grid;gap:18px}
+.hero{position:relative;height:200px;border-radius:22px;overflow:hidden;background:#0e141b;border:1px solid var(--line)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+h1{font-size:34px;line-height:1.05;margin:4px 0 0;letter-spacing:-.02em;text-wrap:balance}
+.lede{color:var(--dim);margin:0}
+ol.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;color:#d7dee6}
+ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#1c2631;color:var(--acc);font-weight:700;font-size:14px}
+label.f{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+input[type=text]{font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#111821;color:var(--ink);width:100%}
+.btn{min-height:52px;padding:0 20px;border-radius:16px;font-weight:650;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.primary{background:var(--acc);color:#04130b}
+.ghost{background:#17202a;border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>.btn{flex:1 1 140px}
+.note{font-size:13px;color:var(--dim);margin:0}
+.warn{background:#2a1d0c;border:1px solid #6b4a17;color:#ffd79a;padding:12px 14px;border-radius:14px;font-size:14px;margin:0}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+.top{position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:flex;gap:10px;align-items:stretch}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px}
+.read{flex:1;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.read .big{font-size:40px;font-weight:750;line-height:1;letter-spacing:-.03em}
+.read .unit{font-size:14px;color:var(--dim);font-weight:600}
+.read .meta{margin-left:auto;text-align:right;font-size:13px;color:var(--dim);line-height:1.35}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 14px currentColor;background:currentColor}
+.legend{position:absolute;right:12px;top:calc(var(--safe-t) + 86px);padding:8px 10px;font-size:12px;color:var(--dim);display:grid;grid-template-columns:10px auto;gap:6px 8px;align-items:center}
+.legend i{width:10px;height:44px;border-radius:5px;grid-row:span 5;background:linear-gradient(#1fb5e8,#3bb273,#ffd23f,#f46036,#d7263d)}
+.legend span{height:8px;line-height:8px}
+#mini{position:absolute;left:12px;bottom:calc(var(--safe-b) + 92px);width:132px;height:132px}
+.toast{position:absolute;left:50%;top:calc(var(--safe-t) + 92px);transform:translateX(-50%);padding:10px 14px;font-size:14px;max-width:86vw;text-align:center;display:none}
+.dock{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);display:flex;gap:8px;pointer-events:auto;padding:8px}
+.dock .btn{flex:1;min-height:56px;font-size:15px;padding:0 8px;border-radius:14px;background:#1a2430}
+.dock .btn.on{background:var(--acc);color:#04130b}
+#stepBtn{position:absolute;right:12px;bottom:calc(var(--safe-b) + 92px);pointer-events:auto;width:84px;height:84px;border-radius:50%;background:var(--acc);color:#04130b;font-weight:750;display:none}
+.hint{position:absolute;left:50%;bottom:calc(var(--safe-b) + 240px);transform:translateX(-50%);font-size:13px;color:#dfe6ee;padding:8px 12px;white-space:nowrap}
+/* map sheet */
+#sheet{position:fixed;inset:0;z-index:8;background:#0b0f14;display:none;flex-direction:column;padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px)}
+#sheet h2{font-size:24px;margin:0;letter-spacing:-.01em}
+.sh-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sh-head .btn{margin-left:auto;min-height:44px;font-size:15px}
+#big{flex:1;width:100%;border-radius:18px;background:#0f151c;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{padding:10px 12px;border-radius:14px;background:#131b24}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.stat small{color:var(--dim);font-size:13px}
+#settings{position:fixed;inset:auto 0 0 0;z-index:9;display:none;padding:18px 18px calc(var(--safe-b) + 18px);border-radius:22px 22px 0 0;background:#111821;border-top:1px solid var(--line)}
+#settings .g{display:grid;gap:14px;max-width:460px;margin:0 auto}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){.dot{box-shadow:none}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+
+<section id="start">
+ <div class="wrap">
+  <div class="hero" aria-hidden="true">
+   <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
+    <defs>
+     <linearGradient id="hf" x1="0" x2="1"><stop offset="0" stop-color="#d7263d"/><stop offset=".3" stop-color="#f46036"/><stop offset=".55" stop-color="#ffd23f"/><stop offset=".8" stop-color="#3bb273"/><stop offset="1" stop-color="#1fb5e8"/></linearGradient>
+     <radialGradient id="ob" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#7cf0b4"/><stop offset="1" stop-color="#1b7a4c"/></radialGradient>
+     <radialGradient id="ob2" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffb08a"/><stop offset="1" stop-color="#a8331a"/></radialGradient>
+    </defs>
+    <rect width="400" height="200" fill="#0e141b"/>
+    <path d="M0 200 L120 92 L280 92 L400 200Z" fill="#141c25"/>
+    <path d="M40 200 L150 110 L250 110 L360 200Z" fill="url(#hf)" opacity=".75"/>
+    <g stroke="#0e141b" stroke-width="1.2" opacity=".55"><path d="M90 158 L310 158 M120 134 L280 134 M140 120 L260 120 M200 110 L200 200 M150 110 L110 200 M250 110 L290 200"/></g>
+    <ellipse cx="120" cy="172" rx="20" ry="5" fill="#000" opacity=".35"/><circle cx="120" cy="128" r="22" fill="url(#ob2)"/>
+    <text x="120" y="96" fill="#fff" font-size="14" font-weight="700" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif">18 Mbps</text>
+    <ellipse cx="282" cy="168" rx="18" ry="4.5" fill="#000" opacity=".35"/><circle cx="282" cy="126" r="20" fill="url(#ob)"/>
+    <text x="282" y="96" fill="#fff" font-size="14" font-weight="700" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif">214 Mbps</text>
+   </svg>
+  </div>
+  <div>
+   <h1>Wi-Fi Floor Map</h1>
+   <p class="lede">Walk around with your camera and watch your internet speed get painted onto the floor.</p>
+  </div>
+  <ol class="steps">
+   <li>Connect to the Wi-Fi you want to test in Settings → Wi-Fi (iPhone doesn't let apps switch networks).</li>
+   <li>Tap Start and allow Camera and Motion &amp; Orientation.</li>
+   <li>Hold the phone upright, tilt it a little toward the floor, and walk slowly through each room.</li>
+  </ol>
+  <label class="f">Network name (for your map)<input type="text" id="net" placeholder="e.g. Home Wi-Fi" autocomplete="off"></label>
+  <p class="warn" id="sandboxNote" hidden>The camera and speed tests are blocked inside the Claude app's preview, so this opens as a demo. Use the Home Screen app for real measurements.</p>
+  <div class="row">
+   <button class="btn primary" id="go">Start mapping</button>
+   <button class="btn ghost" id="resume" hidden>Continue last map</button>
+  </div>
+  <button class="btn ghost" id="demo">Try the demo walk</button>
+  <p class="note" id="install">Add it to your Home Screen: open this page in Safari, tap Share, then Add to Home Screen.</p>
+ </div>
+</section>
+
+<div id="hud">
+ <div class="top">
+  <div class="glass read">
+   <span class="dot" id="dot" style="color:#3bb273"></span>
+   <div><div class="big num" id="mbps">--</div><div class="unit">Mbps download</div></div>
+   <div class="meta num"><div id="ping">ping --</div><div id="cnt">0 readings</div><div id="netl"></div></div>
+  </div>
+ </div>
+ <div class="glass legend num"><i></i><span>400+</span><span>150</span><span>50</span><span>10</span><span>1</span></div>
+ <div class="glass toast" id="toast"></div>
+ <canvas id="mini" class="glass"></canvas>
+ <div class="glass hint" id="hint">Tilt toward the floor and walk slowly</div>
+ <button id="stepBtn" aria-label="Add a step">Step</button>
+ <div class="glass dock">
+  <button class="btn on" id="pause">Pause</button>
+  <button class="btn" id="mapBtn">Map</button>
+  <button class="btn" id="setBtn">Settings</button>
+  <button class="btn" id="endBtn">Exit</button>
+ </div>
+</div>
+
+<section id="sheet">
+ <div class="sh-head"><h2 id="shTitle">Your Wi-Fi map</h2><button class="btn ghost" id="shClose">Back to camera</button></div>
+ <canvas id="big"></canvas>
+ <div class="stats num">
+  <div class="stat"><small>Average</small><b id="sAvg">--</b></div>
+  <div class="stat"><small>Best spot</small><b id="sMax">--</b></div>
+  <div class="stat"><small>Worst spot</small><b id="sMin">--</b></div>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <button class="btn ghost" id="copy">Copy summary</button>
+  <button class="btn ghost" id="clear">Start a new map</button>
+ </div>
+</section>
+
+<section id="settings">
+ <div class="g">
+  <label class="f">Step length: <span id="slv" class="num"></span><input type="range" id="sl" min="0.45" max="0.95" step="0.01"></label>
+  <label class="f">Phone height: <span id="ehv" class="num"></span><input type="range" id="eh" min="0.9" max="1.7" step="0.05"></label>
+  <label class="f">Speed bubble spacing: <span id="bsv" class="num"></span><input type="range" id="bs" min="0.8" max="4" step="0.1"></label>
+  <button class="btn primary" id="setDone">Done</button>
+ </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='wifimap.v1';
+const S={samples:[],path:[],cells:{},settings:{step:0.7,eye:1.35,ball:1.6},net:''};
+let mode='',running=false,paused=false,R=null,pos={x:0,y:0},lastBall=null,camOK=false,fetchOK=true,steps=0,lastMotion=0;
+const CELL=0.4;
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},set(){try{localStorage.setItem(KEY,JSON.stringify({samples:S.samples,path:S.path.slice(-4000),settings:S.settings,net:S.net}))}catch(e){}}};
+
+/* ---------- colour scale ---------- */
+const STOPS=[[0,[215,38,61]],[.3,[244,96,54]],[.55,[255,210,63]],[.78,[59,178,115]],[1,[31,181,232]]];
+function heat(v){const t=Math.max(0,Math.min(1,Math.log10(Math.max(v,1))/Math.log10(400)));for(let i=1;i<STOPS.length;i++){if(t<=STOPS[i][0]){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i],k=(t-a)/(b-a);return ca.map((c,j)=>Math.round(c+(cb[j]-c)*k))}}return STOPS[4][1]}
+const rgb=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const fmt=v=>v>=100?Math.round(v)+'':v>=10?v.toFixed(0):v.toFixed(1);
+
+/* ---------- orientation -> rotation matrix (device -> earth) ---------- */
+function rot(a,b,g){const d=Math.PI/180;a*=d;b*=d;g*=d;const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+ return[[cA*cG-sA*sB*sG,-sA*cB,cA*sG+sA*sB*cG],[sA*cG+cA*sB*sG,cA*cB,sA*sG-cA*sB*cG],[-cB*sG,sB,cB*cG]]}
+function heading(){if(!R)return null;const hx=-R[0][2]+R[0][1],hy=-R[1][2]+R[1][1],m=Math.hypot(hx,hy);return m<1e-3?null:[hx/m,hy/m]}
+
+/* ---------- map grid ---------- */
+const ck=(i,j)=>i+','+j;
+function visit(x,y){const r=1.5,i0=Math.floor((x-r)/CELL),i1=Math.floor((x+r)/CELL),j0=Math.floor((y-r)/CELL),j1=Math.floor((y+r)/CELL);
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cx=(i+.5)*CELL,cy=(j+.5)*CELL;if(Math.hypot(cx-x,cy-y)<=r){const k=ck(i,j);if(!S.cells[k]){S.cells[k]={i,j,v:null};valCell(S.cells[k])}}}}
+function valCell(c){const x=(c.i+.5)*CELL,y=(c.j+.5)*CELL;let ws=0,s=0;for(const p of S.samples){const d2=(p.x-x)**2+(p.y-y)**2;if(d2>16)continue;const w=1/(d2+.25);ws+=w;s+=w*Math.log(Math.max(p.v,.5))}c.v=ws?Math.exp(s/ws):null}
+function revalNear(x,y){for(const k in S.cells){const c=S.cells[k];if(Math.abs((c.i+.5)*CELL-x)<4.2&&Math.abs((c.j+.5)*CELL-y)<4.2)valCell(c)}}
+function rebuild(){S.cells={};for(const p of S.path)visit(p[0],p[1]);for(const k in S.cells)valCell(S.cells[k])}
+
+function addStep(){const h=heading();if(!h||paused)return;const L=S.settings.step;pos.x+=h[0]*L;pos.y+=h[1]*L;steps++;S.path.push([+pos.x.toFixed(2),+pos.y.toFixed(2)]);visit(pos.x,pos.y);if(steps%10===0)store.set()}
+function addSample(x,y,v,ping){const p={x:+x.toFixed(2),y:+y.toFixed(2),v:+v.toFixed(1),p:Math.round(ping),t:Date.now(),b:0};
+ if(!lastBall||Math.hypot(lastBall.x-x,lastBall.y-y)>=S.settings.ball){p.b=1;lastBall=p}
+ S.samples.push(p);visit(x,y);revalNear(x,y);store.set();showReading(v,ping)}
+function showReading(v,ping){$('mbps').textContent=fmt(v);$('dot').style.color=rgb(heat(v),1);if(ping!=null)$('ping').textContent='ping '+Math.round(ping)+' ms';$('cnt').textContent=S.samples.length+' readings'}
+
+/* ---------- step detection ---------- */
+let accF=9.81,armed=true,lastStep=0;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;lastMotion=performance.now();if(mode!=='live'||paused)return;
+ const m=Math.hypot(a.x,a.y,a.z);accF=accF*.8+m*.2;const now=performance.now();
+ if(armed&&accF>10.9&&now-lastStep>320){armed=false;lastStep=now;addStep()}else if(!armed&&accF<9.9)armed=true}
+function onOrient(e){if(e.alpha==null)return;R=rot(e.alpha,e.beta,e.gamma)}
+
+/* ---------- speed test ---------- */
+const CF='https://speed.cloudflare.com/__down?bytes=';
+const FALLBACK='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let bytes=400000,useFallback=false;
+async function timed(url){const t0=performance.now();const r=await fetch(url,{cache:'no-store',mode:'cors'});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();return{dt:performance.now()-t0,n:b.byteLength}}
+async function ping(){const u=useFallback?FALLBACK.replace('three.module.js','three.module.min.js')+'?h='+Math.random():CF+'0&r='+Math.random();const t0=performance.now();const r=await fetch(u,{cache:'no-store',method:useFallback?'HEAD':'GET'});await r.arrayBuffer();return performance.now()-t0}
+async function measure(){const p0={...pos};let pg=null;
+ try{pg=await ping()}catch(e){useFallback=!useFallback;try{pg=await ping()}catch(e2){throw e2}}
+ const u=useFallback?FALLBACK+'?r='+Math.random():CF+bytes+'&r='+Math.random();
+ const {dt,n}=await timed(u);const eff=Math.max(dt-pg*.9,8);const mbps=n*8/eff/1000;
+ if(!useFallback)bytes=Math.round(Math.min(12e6,Math.max(2e5,n*650/eff)));
+ return{v:mbps,ping:pg,x:(p0.x+pos.x)/2,y:(p0.y+pos.y)/2}}
+async function testLoop(){let fails=0;while(running){
+ if(paused||mode!=='live'){await sleep(400);continue}
+ try{const r=await measure();fails=0;if(running&&!paused)addSample(r.x,r.y,r.v,r.ping)}
+ catch(e){fails++;if(fails===3)toast('Speed test can’t reach the internet. Check your Wi-Fi connection.',4000);await sleep(1500)}
+ await sleep(900)}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- demo simulation ---------- */
+const ROUTER={x:3.5,y:7};const WALLS=[[0,5,7,5],[4,0,4,5],[7,0,7,12],[0,9,3,9]];
+const ROUTE=[[1,1],[3,1],[3,4],[1,4],[1,6.5],[5.5,6.5],[5.5,11],[1.5,11],[1.5,8],[5,8],[5.5,3],[5.5,1],[9,1],[9,11],[8,6],[2,2]];
+let di=0,dprog=0,dpos={x:1,y:1},dTimer=0,dAng=0;
+function segHit(ax,ay,bx,by,cx,cy,dx,dy){const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!d)return 0;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return t>0&&t<1&&u>0&&u<1}
+function simSpeed(x,y){const d=Math.hypot(x-ROUTER.x,y-ROUTER.y);let walls=0;for(const w of WALLS)walls+=segHit(x,y,ROUTER.x,ROUTER.y,...w);return Math.max(1.2,520*Math.exp(-d/4.2)*Math.pow(.42,walls)*(.85+Math.random()*.3))}
+function demoTick(dt){const a=ROUTE[di],b=ROUTE[(di+1)%ROUTE.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);dprog+=dt*0.9/len;if(dprog>=1){dprog=0;di=(di+1)%ROUTE.length}
+ const t=dprog;dpos={x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t};const tgt=Math.atan2(-(b[0]-a[0]),b[1]-a[1]);let dA=tgt-dAng;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;dAng+=dA*Math.min(1,dt*3);
+ R=rot(dAng*180/Math.PI,62+Math.sin(performance.now()/700)*2,Math.sin(performance.now()/900)*2);
+ if(Math.hypot(dpos.x-pos.x,dpos.y-pos.y)>=S.settings.step){pos.x=dpos.x;pos.y=dpos.y;S.path.push([+pos.x.toFixed(2),+pos.y.toFixed(2)]);visit(pos.x,pos.y)}
+ dTimer+=dt;if(dTimer>1.1){dTimer=0;addSample(pos.x,pos.y,simSpeed(pos.x,pos.y),8+Math.random()*14)}}
+
+/* ---------- rendering ---------- */
+const cv=$('cv'),cx=cv.getContext('2d'),cam=$('cam');let W=0,H=0,DPR=1,F=600;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);focal()}
+function focal(){const vw=cam.videoWidth||3,vh=cam.videoHeight||4;const sc=Math.max(W/vw,H/vh);const dispShort=Math.min(vw,vh)*sc*(W<H?1:1);/* short side of sensor ~57deg */F=(W<H?vw*sc:vh*sc)/2/Math.tan(28.5*Math.PI/180);if(!camOK)F=Math.max(W,H)/2/Math.tan(33*Math.PI/180)}
+function proj(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-S.settings.eye;const vx=R[0][0]*dx+R[1][0]*dy+R[2][0]*dz,vy=R[0][1]*dx+R[1][1]*dy+R[2][1]*dz,vz=R[0][2]*dx+R[1][2]*dy+R[2][2]*dz;const d=-vz;if(d<.12)return null;return[W/2+F*vx/d,H/2-F*vy/d,d]}
+function drawFakeRoom(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a2129');g.addColorStop(.5,'#232b33');g.addColorStop(1,'#2e2822');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.strokeStyle='rgba(255,255,255,.07)';cx.lineWidth=1;const bx=Math.floor(pos.x),by=Math.floor(pos.y);
+ for(let k=-12;k<=12;k++){line3(bx+k,by-12,bx+k,by+12);line3(bx-12,by+k,bx+12,by+k)}}
+function line3(x1,y1,x2,y2){const n=24;let prev=null;cx.beginPath();for(let s=0;s<=n;s++){const p=proj(x1+(x2-x1)*s/n,y1+(y2-y1)*s/n,0);if(p&&prev)cx.lineTo(p[0],p[1]);else if(p)cx.moveTo(p[0],p[1]);prev=p}cx.stroke()}
+function render(){cx.clearRect(0,0,W,H);if(!R)return;if(mode==='demo'&&!camOK)drawFakeRoom();
+ const vc=new Map(),V=(i,j)=>{const k=ck(i,j);if(vc.has(k))return vc.get(k);const p=proj(i*CELL,j*CELL,0.01);vc.set(k,p);return p};
+ const list=[];for(const k in S.cells){const c=S.cells[k];if(c.v==null)continue;const ccx=(c.i+.5)*CELL,ccy=(c.j+.5)*CELL,dist=Math.hypot(ccx-pos.x,ccy-pos.y);if(dist>14)continue;list.push([dist,c])}
+ list.sort((a,b)=>b[0]-a[0]);
+ for(const[dist,c]of list){const a=V(c.i,c.j),b=V(c.i+1,c.j),d=V(c.i+1,c.j+1),e=V(c.i,c.j+1);if(!a||!b||!d||!e)continue;
+  const fade=Math.min(1,(14-dist)/4);cx.fillStyle=rgb(heat(c.v),.5*fade);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.lineTo(d[0],d[1]);cx.lineTo(e[0],e[1]);cx.closePath();cx.fill()}
+ const t=performance.now()/1000,balls=[];
+ for(const p of S.samples){if(!p.b)continue;const dist=Math.hypot(p.x-pos.x,p.y-pos.y);if(dist>16)continue;const z=0.8+Math.sin(t*1.6+p.x*2+p.y)*0.05;const q=proj(p.x,p.y,z);if(!q)continue;balls.push([q,p,proj(p.x,p.y,0.01)])}
+ balls.sort((a,b)=>b[0][2]-a[0][2]);
+ for(const[q,p,sh]of balls){const r=Math.max(4,F*0.12/q[2]),col=heat(p.v);
+  if(sh){cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(sh[0],sh[1],r*.9,r*.3,0,0,7);cx.fill()}
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;if(sh){cx.beginPath();cx.moveTo(q[0],q[1]+r);cx.lineTo(sh[0],sh[1]);cx.stroke()}
+  const g=cx.createRadialGradient(q[0]-r*.35,q[1]-r*.4,r*.1,q[0],q[1],r);g.addColorStop(0,'#fff');g.addColorStop(.3,rgb(col.map(c=>Math.min(255,c+70)),1));g.addColorStop(1,rgb(col.map(c=>c*.55),1));
+  cx.shadowColor=rgb(col,.8);cx.shadowBlur=r*.8;cx.fillStyle=g;cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fill();cx.shadowBlur=0;
+  const fs=Math.max(11,Math.min(26,r*.75)),label=fmt(p.v)+' Mbps';cx.font=`700 ${fs}px -apple-system,Segoe UI,sans-serif`;const tw=cx.measureText(label).width;const ly=q[1]-r-fs*.9;
+  cx.fillStyle='rgba(8,12,16,.72)';rr(q[0]-tw/2-7,ly-fs*.8,tw+14,fs*1.35,fs*.6);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(label,q[0],ly+fs*.15)}}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+
+/* top-down map (used for minimap and full map) */
+function topDown(c,follow){const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ let minx=pos.x-4,maxx=pos.x+4,miny=pos.y-4,maxy=pos.y+4;if(!follow){for(const k in S.cells){const q=S.cells[k];minx=Math.min(minx,q.i*CELL);maxx=Math.max(maxx,(q.i+1)*CELL);miny=Math.min(miny,q.j*CELL);maxy=Math.max(maxy,(q.j+1)*CELL)}}
+ const pad=follow?6:20,sc=Math.min((w-pad*2)/(maxx-minx),(h-pad*2)/(maxy-miny)),ox=w/2-(minx+maxx)/2*sc,oy=h/2+(miny+maxy)/2*sc,X=x=>ox+x*sc,Y=y=>oy-y*sc;
+ for(const k in S.cells){const q=S.cells[k];ctx.fillStyle=q.v==null?'rgba(255,255,255,.08)':rgb(heat(q.v),.85);ctx.fillRect(X(q.i*CELL),Y((q.j+1)*CELL),CELL*sc+.6,CELL*sc+.6)}
+ if(!follow){ctx.font='600 12px -apple-system,Segoe UI,sans-serif';ctx.textAlign='center';for(const p of S.samples){if(!p.b)continue;ctx.fillStyle='rgba(8,12,16,.75)';const l=fmt(p.v);const tw=ctx.measureText(l).width+8;ctx.fillRect(X(p.x)-tw/2,Y(p.y)-8,tw,16);ctx.fillStyle='#fff';ctx.fillText(l,X(p.x),Y(p.y)+4)}}
+ const hd=heading()||[0,1];ctx.save();ctx.translate(X(pos.x),Y(pos.y));ctx.rotate(Math.atan2(hd[0],hd[1]));ctx.fillStyle='#fff';ctx.strokeStyle='#0b0f14';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,3);ctx.lineTo(-6,7);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}
+
+let lastT=performance.now(),miniT=0;
+function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;if(running){if(mode==='demo'&&!paused)demoTick(dt);render();miniT+=dt;if(miniT>.25){miniT=0;topDown($('mini'),true)}
+ if(mode==='live'){$('hint').style.display=steps<3?'block':'none';$('stepBtn').style.display=now-lastMotion>3000?'block':'none'}}requestAnimationFrame(loop)}
+
+/* ---------- UI ---------- */
+let tt;function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
+function load(saved){if(saved){S.samples=saved.samples||[];S.path=saved.path||[];Object.assign(S.settings,saved.settings||{});S.net=saved.net||'';const l=S.path[S.path.length-1];if(l){pos={x:l[0],y:l[1]}}lastBall=[...S.samples].reverse().find(p=>p.b)||null;rebuild()}}
+function reset(){S.samples=[];S.path=[[0,0]];S.cells={};pos={x:0,y:0};lastBall=null;steps=0;visit(0,0)}
+async function startCamera(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});cam.srcObject=st;await cam.play().catch(()=>{});camOK=true;cam.onloadedmetadata=focal;focal();return true}catch(e){camOK=false;return false}}
+async function begin(kind,keep){
+ let perm=null;try{const ps=[];if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)ps.push(DeviceOrientationEvent.requestPermission());if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)ps.push(DeviceMotionEvent.requestPermission());if(ps.length)perm=(await Promise.all(ps.map(p=>p.catch(()=>'denied')))).every(x=>x==='granted')}catch(e){}
+ S.net=$('net').value.trim();
+ if(!keep){reset()}
+ mode=kind;
+ if(kind==='live'){const ok=await startCamera();if(!ok){toast('Camera blocked here, so showing the demo instead.',4000);mode='demo';reset()}else{addEventListener('deviceorientation',onOrient);addEventListener('devicemotion',onMotion);if(perm===false)toast('Motion access was denied. Tap Step as you walk, or enable it in Settings → Safari.',5000)}}
+ if(mode==='demo'){camOK=false;cam.srcObject=null;di=0;dprog=0;pos={x:1,y:1};S.path=[[1,1]];S.cells={};visit(1,1)}
+ $('start').style.display='none';$('hud').style.display='block';$('netl').textContent=S.net?S.net:(mode==='demo'?'Demo house':'');
+ resize();running=true;paused=false;$('pause').textContent='Pause';$('pause').classList.add('on');
+ $('hint').style.display='none';$('stepBtn').style.display='none';if(mode==='live')testLoop();else toast('Demo: a simulated walk through a 3-room home',3000)}
+function exitApp(){running=false;mode='';if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>t.stop());cam.srcObject=null}removeEventListener('deviceorientation',onOrient);removeEventListener('devicemotion',onMotion);store.set();$('hud').style.display='none';$('start').style.display='block';cx.clearRect(0,0,W,H);initStart()}
+function openMap(){$('sheet').style.display='flex';$('shTitle').textContent=S.net?S.net+' map':'Your Wi-Fi map';const vs=S.samples.map(p=>p.v);
+ if(vs.length){const avg=vs.reduce((a,b)=>a+b,0)/vs.length;$('sAvg').textContent=fmt(avg)+' Mbps';$('sMax').textContent=fmt(Math.max(...vs))+' Mbps';$('sMin').textContent=fmt(Math.min(...vs))+' Mbps'}else['sAvg','sMax','sMin'].forEach(i=>$(i).textContent='--');
+ requestAnimationFrame(()=>topDown($('big'),false))}
+function initStart(){const sv=store.get();$('resume').hidden=!(sv&&sv.samples&&sv.samples.length);if(sv&&sv.net&&!$('net').value)$('net').value=sv.net;
+ const framed=window.top!==window.self;const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ $('sandboxNote').hidden=!framed;$('install').hidden=standalone;}
+function syncSet(){$('sl').value=S.settings.step;$('eh').value=S.settings.eye;$('bs').value=S.settings.ball;$('slv').textContent=S.settings.step.toFixed(2)+' m';$('ehv').textContent=S.settings.eye.toFixed(2)+' m';$('bsv').textContent='every '+S.settings.ball.toFixed(1)+' m'}
+
+$('go').onclick=()=>begin('live',false);
+$('demo').onclick=()=>begin('demo',false);
+$('resume').onclick=()=>{load(store.get());begin('live',true)};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').classList.toggle('on',!paused)};
+$('mapBtn').onclick=openMap;$('shClose').onclick=()=>$('sheet').style.display='none';
+$('endBtn').onclick=exitApp;
+$('stepBtn').onclick=()=>{addStep();toast('Step added',700)};
+$('setBtn').onclick=()=>{syncSet();$('settings').style.display='block'};$('setDone').onclick=()=>{$('settings').style.display='none';store.set()};
+$('sl').oninput=e=>{S.settings.step=+e.target.value;syncSet()};$('eh').oninput=e=>{S.settings.eye=+e.target.value;syncSet()};$('bs').oninput=e=>{S.settings.ball=+e.target.value;syncSet()};
+$('clear').onclick=()=>{reset();if(mode==='demo'){pos={x:1,y:1};S.path=[[1,1]];S.cells={};visit(1,1)}store.set();openMap();$('mbps').textContent='--';$('cnt').textContent='0 readings'};
+$('copy').onclick=async()=>{const vs=S.samples.map(p=>p.v);const txt=vs.length?`Wi-Fi map${S.net?' – '+S.net:''}: ${vs.length} readings, avg ${fmt(vs.reduce((a,b)=>a+b,0)/vs.length)} Mbps, best ${fmt(Math.max(...vs))} Mbps, worst ${fmt(Math.min(...vs))} Mbps.`:'No readings yet.';try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy summary',1500)};
+addEventListener('resize',resize);
+if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{});
+initStart();resize();requestAnimationFrame(loop);
+window.__wm={S,get pos(){return pos},get mode(){return mode}};
+}
+</script>
+</body>
+</html>
