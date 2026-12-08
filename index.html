@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wi-Fi Floor Map</title>
-<meta name="claude:search" content="A phone app that maps Wi-Fi and internet speed around a home. You walk with the camera on and it paints a colour heat-map carpet on the floor, with floating speed bubbles showing Mbps at each spot. Includes a top-down map view, a demo walk-through and a speed legend. Similar to a Wi-Fi survey or signal heatmap tool.">
+<meta name="claude:search" content="A phone app that maps Wi-Fi and internet speed around a home. You walk with the camera pointed at the floor; it tracks your movement from the floor and paints a detailed colour heat-map carpet with floating Mbps bubbles. Includes a full-house top-down heat map, tap-to-read speed, a demo walk-through and a speed legend. Similar to a Wi-Fi survey or signal heatmap tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
 <style>
 /* VOICE: a calm, confident field instrument; few words, big live number.
    IDEA: a surveyor's thermal camera — the floor itself becomes the readout.
-   PICTURE: the live camera view with a glowing heat carpet and floating speed orbs.
+   PICTURE: the live camera view with a glowing heat carpet and floating speed orbs; a full-house heat map.
    COLOUR and TYPE: night-black glass panels, heat scale red→amber→green→cyan; system SF type, tabular numbers.
    LAYOUT: full-bleed viewfinder, reading at top, controls in a bottom dock, minimap bottom-left. */
 :root{--bg:#0b0f14;--panel:rgba(12,16,22,.72);--ink:#f3f6f9;--dim:#9aa7b4;--line:rgba(255,255,255,.12);--acc:#3bd48a;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
@@ -26,10 +26,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
-#cam,#cv{position:fixed;inset:0;width:100%;height:100%}
+#cam,#gl,#cv{position:fixed;inset:0;width:100%;height:100%}
 #cam{object-fit:cover;background:#05070a}
 #cv{touch-action:none}
-/* start screen */
 #start{position:fixed;inset:0;overflow:auto;padding:calc(var(--safe-t) + 28px) 22px calc(var(--safe-b) + 28px);background:radial-gradient(120% 70% at 50% 100%,#123a2b 0%,#0b0f14 60%);z-index:10}
 #start .wrap{max-width:460px;margin:0 auto;display:grid;gap:18px}
 .hero{position:relative;height:200px;border-radius:22px;overflow:hidden;background:#0e141b;border:1px solid var(--line)}
@@ -41,13 +40,12 @@ ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:
 ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#1c2631;color:var(--acc);font-weight:700;font-size:14px}
 label.f{display:grid;gap:6px;font-size:14px;color:var(--dim)}
 input[type=text]{font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#111821;color:var(--ink);width:100%}
-.btn{min-height:52px;padding:0 20px;border-radius:16px;font-weight:650;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn{min-height:52px;padding:0 20px;border-radius:16px;font-weight:650;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .primary{background:var(--acc);color:#04130b}
 .ghost{background:#17202a;border:1px solid var(--line)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>.btn{flex:1 1 140px}
 .note{font-size:13px;color:var(--dim);margin:0}
 .warn{background:#2a1d0c;border:1px solid #6b4a17;color:#ffd79a;padding:12px 14px;border-radius:14px;font-size:14px;margin:0}
-/* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
 .top{position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 10px);display:flex;gap:10px;align-items:stretch}
 .glass{background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px}
@@ -56,35 +54,42 @@ input[type=text]{font-size:16px;padding:13px 14px;border-radius:14px;border:1px 
 .read .unit{font-size:14px;color:var(--dim);font-weight:600}
 .read .meta{margin-left:auto;text-align:right;font-size:13px;color:var(--dim);line-height:1.35}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 14px currentColor;background:currentColor}
-.legend{position:absolute;right:12px;top:calc(var(--safe-t) + 86px);padding:8px 10px;font-size:12px;color:var(--dim);display:grid;grid-template-columns:10px auto;gap:6px 8px;align-items:center}
+.legend{position:absolute;right:12px;top:calc(var(--safe-t) + 128px);padding:8px 10px;font-size:12px;color:var(--dim);display:grid;grid-template-columns:10px auto;gap:6px 8px;align-items:center}
 .legend i{width:10px;height:44px;border-radius:5px;grid-row:span 5;background:linear-gradient(#1fb5e8,#3bb273,#ffd23f,#f46036,#d7263d)}
 .legend span{height:8px;line-height:8px}
-#mini{position:absolute;left:12px;bottom:calc(var(--safe-b) + 92px);width:132px;height:132px}
-.toast{position:absolute;left:50%;top:calc(var(--safe-t) + 92px);transform:translateX(-50%);padding:10px 14px;font-size:14px;max-width:86vw;text-align:center;display:none}
+.track{position:absolute;left:12px;top:calc(var(--safe-t) + 86px);padding:7px 12px;font-size:13px;display:flex;align-items:center;gap:8px}
+.track i{width:9px;height:9px;border-radius:50%;background:#888}
+#mini{position:absolute;left:12px;bottom:calc(var(--safe-b) + 92px);width:140px;height:140px}
+.toast{position:absolute;left:50%;top:calc(var(--safe-t) + 130px);transform:translateX(-50%);padding:10px 14px;font-size:14px;max-width:86vw;text-align:center;display:none}
 .dock{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 12px);display:flex;gap:8px;pointer-events:auto;padding:8px}
 .dock .btn{flex:1;min-height:56px;font-size:15px;padding:0 8px;border-radius:14px;background:#1a2430}
 .dock .btn.on{background:var(--acc);color:#04130b}
-#stepBtn{position:absolute;right:12px;bottom:calc(var(--safe-b) + 92px);pointer-events:auto;width:84px;height:84px;border-radius:50%;background:var(--acc);color:#04130b;font-weight:750;display:none}
-.hint{position:absolute;left:50%;bottom:calc(var(--safe-b) + 240px);transform:translateX(-50%);font-size:13px;color:#dfe6ee;padding:8px 12px;white-space:nowrap}
-/* map sheet */
+.hint{position:absolute;left:50%;bottom:calc(var(--safe-b) + 250px);transform:translateX(-50%);font-size:14px;color:#fff;padding:9px 14px;text-align:center;max-width:90vw}
+#rot{position:fixed;inset:0;z-index:20;background:#0b0f14;display:none;place-items:center;text-align:center;padding:30px;font-size:18px}
+@media (orientation:landscape){body.run #rot{display:grid}}
 #sheet{position:fixed;inset:0;z-index:8;background:#0b0f14;display:none;flex-direction:column;padding:calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px)}
 #sheet h2{font-size:24px;margin:0;letter-spacing:-.01em}
 .sh-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .sh-head .btn{margin-left:auto;min-height:44px;font-size:15px}
-#big{flex:1;width:100%;border-radius:18px;background:#0f151c;border:1px solid var(--line)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.stat{padding:10px 12px;border-radius:14px;background:#131b24}
-.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.bigwrap{flex:1;position:relative;border-radius:18px;background:#0f151c;border:1px solid var(--line);overflow:hidden}
+#big{position:absolute;inset:0;width:100%;height:100%}
+#tapInfo{position:absolute;left:10px;top:10px;padding:8px 12px;font-size:14px;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{padding:10px 10px;border-radius:14px;background:#131b24}
+.stat b{display:block;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
 .stat small{color:var(--dim);font-size:13px}
 #settings{position:fixed;inset:auto 0 0 0;z-index:9;display:none;padding:18px 18px calc(var(--safe-b) + 18px);border-radius:22px 22px 0 0;background:#111821;border-top:1px solid var(--line)}
 #settings .g{display:grid;gap:14px;max-width:460px;margin:0 auto}
 input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+@media (max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.dot{box-shadow:none}}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
+<canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
+<div id="rot">Turn your phone upright (portrait) to keep mapping.</div>
 
 <section id="start">
  <div class="wrap">
@@ -98,7 +103,6 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
     <rect width="400" height="200" fill="#0e141b"/>
     <path d="M0 200 L120 92 L280 92 L400 200Z" fill="#141c25"/>
     <path d="M40 200 L150 110 L250 110 L360 200Z" fill="url(#hf)" opacity=".75"/>
-    <g stroke="#0e141b" stroke-width="1.2" opacity=".55"><path d="M90 158 L310 158 M120 134 L280 134 M140 120 L260 120 M200 110 L200 200 M150 110 L110 200 M250 110 L290 200"/></g>
     <ellipse cx="120" cy="172" rx="20" ry="5" fill="#000" opacity=".35"/><circle cx="120" cy="128" r="22" fill="url(#ob2)"/>
     <text x="120" y="96" fill="#fff" font-size="14" font-weight="700" text-anchor="middle" font-family="-apple-system,Segoe UI,sans-serif">18 Mbps</text>
     <ellipse cx="282" cy="168" rx="18" ry="4.5" fill="#000" opacity=".35"/><circle cx="282" cy="126" r="20" fill="url(#ob)"/>
@@ -107,15 +111,17 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   </div>
   <div>
    <h1>Wi-Fi Floor Map</h1>
-   <p class="lede">Walk around with your camera and watch your internet speed get painted onto the floor.</p>
+   <p class="lede">Walk through your home with the camera on the floor. It tracks where you go from the floor itself and paints your Wi-Fi speed everywhere you've been.</p>
   </div>
   <ol class="steps">
-   <li>Connect to the Wi-Fi you want to test in Settings → Wi-Fi (iPhone doesn't let apps switch networks).</li>
+   <li>Connect to the Wi-Fi you want to test in Settings → Wi-Fi.</li>
    <li>Tap Start and allow Camera and Motion &amp; Orientation.</li>
-   <li>Hold the phone upright, tilt it a little toward the floor, and walk slowly through each room.</li>
+   <li>Hold the phone at chest height and point the camera at the floor about 1–2 m ahead. Walk at a normal pace into every room.</li>
+   <li>Tap Map at any time to see your whole house.</li>
   </ol>
   <label class="f">Network name (for your map)<input type="text" id="net" placeholder="e.g. Home Wi-Fi" autocomplete="off"></label>
   <p class="warn" id="sandboxNote" hidden>The camera and speed tests are blocked inside the Claude app's preview, so this opens as a demo. Use the Home Screen app for real measurements.</p>
+  <a class="btn primary" id="realApp" hidden href="https://somethingorotherogod.github.io/wifi-heatmap/" target="_blank" rel="noopener">Open the real app in Safari</a>
   <div class="row">
    <button class="btn primary" id="go">Start mapping</button>
    <button class="btn ghost" id="resume" hidden>Continue last map</button>
@@ -130,14 +136,14 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
   <div class="glass read">
    <span class="dot" id="dot" style="color:#3bb273"></span>
    <div><div class="big num" id="mbps">--</div><div class="unit">Mbps download</div></div>
-   <div class="meta num"><div id="ping">ping --</div><div id="cnt">0 readings</div><div id="netl"></div></div>
+   <div class="meta num"><div id="ping">ping --</div><div id="cnt">0 readings</div><div id="area">0 m² mapped</div></div>
   </div>
  </div>
+ <div class="glass track" id="track"><i id="trackDot"></i><span id="trackTxt">Starting…</span></div>
  <div class="glass legend num"><i></i><span>400+</span><span>150</span><span>50</span><span>10</span><span>1</span></div>
  <div class="glass toast" id="toast"></div>
  <canvas id="mini" class="glass"></canvas>
- <div class="glass hint" id="hint">Tilt toward the floor and walk slowly</div>
- <button id="stepBtn" aria-label="Add a step">Step</button>
+ <div class="glass hint" id="hint">Point the camera at the floor 1–2 m ahead and walk</div>
  <div class="glass dock">
   <button class="btn on" id="pause">Pause</button>
   <button class="btn" id="mapBtn">Map</button>
@@ -148,23 +154,26 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 
 <section id="sheet">
  <div class="sh-head"><h2 id="shTitle">Your Wi-Fi map</h2><button class="btn ghost" id="shClose">Back to camera</button></div>
- <canvas id="big"></canvas>
+ <div class="bigwrap"><canvas id="big"></canvas><div class="glass" id="tapInfo">Tap anywhere to read the speed there</div></div>
  <div class="stats num">
   <div class="stat"><small>Average</small><b id="sAvg">--</b></div>
-  <div class="stat"><small>Best spot</small><b id="sMax">--</b></div>
-  <div class="stat"><small>Worst spot</small><b id="sMin">--</b></div>
+  <div class="stat"><small>Best</small><b id="sMax">--</b></div>
+  <div class="stat"><small>Worst</small><b id="sMin">--</b></div>
+  <div class="stat"><small>Area</small><b id="sArea">--</b></div>
  </div>
  <div class="row" style="margin-top:10px">
+  <button class="btn ghost" id="share">Save map image</button>
   <button class="btn ghost" id="copy">Copy summary</button>
-  <button class="btn ghost" id="clear">Start a new map</button>
+  <button class="btn ghost" id="clear">New map</button>
  </div>
 </section>
 
 <section id="settings">
  <div class="g">
-  <label class="f">Step length: <span id="slv" class="num"></span><input type="range" id="sl" min="0.45" max="0.95" step="0.01"></label>
-  <label class="f">Phone height: <span id="ehv" class="num"></span><input type="range" id="eh" min="0.9" max="1.7" step="0.05"></label>
-  <label class="f">Speed bubble spacing: <span id="bsv" class="num"></span><input type="range" id="bs" min="0.8" max="4" step="0.1"></label>
+  <label class="f">Phone height above floor: <span id="ehv" class="num"></span><input type="range" id="eh" min="0.8" max="1.7" step="0.05"></label>
+  <p class="note">This sets the map's scale. If walked distances look too short, raise it; too long, lower it.</p>
+  <label class="f">Step length (used only when the floor can't be seen): <span id="slv" class="num"></span><input type="range" id="sl" min="0.45" max="0.95" step="0.01"></label>
+  <label class="f">Speed bubble spacing: <span id="bsv" class="num"></span><input type="range" id="bs" min="0.6" max="4" step="0.1"></label>
   <button class="btn primary" id="setDone">Done</button>
  </div>
 </section>
@@ -172,153 +181,253 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const KEY='wifimap.v1';
-const S={samples:[],path:[],cells:{},settings:{step:0.7,eye:1.35,ball:1.6},net:''};
-let mode='',running=false,paused=false,R=null,pos={x:0,y:0},lastBall=null,camOK=false,fetchOK=true,steps=0,lastMotion=0;
-const CELL=0.4;
-const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}},set(){try{localStorage.setItem(KEY,JSON.stringify({samples:S.samples,path:S.path.slice(-4000),settings:S.settings,net:S.net}))}catch(e){}}};
+const KEY='wifimap.v2';
+const CELL=0.15,SIG=0.75,RAD=2.2,FOVL=67.2*Math.PI/180;
+const S={samples:[],path:[],settings:{step:0.7,eye:1.25,ball:1.2},net:''};
+let mode='',running=false,paused=false,R=null,pos={x:0,y:0},lastBall=null,camOK=false,lastMotion=0,gyro=0,truth={x:1,y:1};
 
-/* ---------- colour scale ---------- */
+/* ---------- colour ---------- */
 const STOPS=[[0,[215,38,61]],[.3,[244,96,54]],[.55,[255,210,63]],[.78,[59,178,115]],[1,[31,181,232]]];
 function heat(v){const t=Math.max(0,Math.min(1,Math.log10(Math.max(v,1))/Math.log10(400)));for(let i=1;i<STOPS.length;i++){if(t<=STOPS[i][0]){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i],k=(t-a)/(b-a);return ca.map((c,j)=>Math.round(c+(cb[j]-c)*k))}}return STOPS[4][1]}
 const rgb=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const fmt=v=>v>=100?Math.round(v)+'':v>=10?v.toFixed(0):v.toFixed(1);
 
-/* ---------- orientation -> rotation matrix (device -> earth) ---------- */
+/* ---------- orientation ---------- */
 function rot(a,b,g){const d=Math.PI/180;a*=d;b*=d;g*=d;const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
  return[[cA*cG-sA*sB*sG,-sA*cB,cA*sG+sA*sB*cG],[sA*cG+cA*sB*sG,cA*cB,sA*sG-cA*sB*cG],[-cB*sG,sB,cB*cG]]}
 function heading(){if(!R)return null;const hx=-R[0][2]+R[0][1],hy=-R[1][2]+R[1][1],m=Math.hypot(hx,hy);return m<1e-3?null:[hx/m,hy/m]}
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 
-/* ---------- map grid ---------- */
-const ck=(i,j)=>i+','+j;
-function visit(x,y){const r=1.5,i0=Math.floor((x-r)/CELL),i1=Math.floor((x+r)/CELL),j0=Math.floor((y-r)/CELL),j1=Math.floor((y+r)/CELL);
- for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const cx=(i+.5)*CELL,cy=(j+.5)*CELL;if(Math.hypot(cx-x,cy-y)<=r){const k=ck(i,j);if(!S.cells[k]){S.cells[k]={i,j,v:null};valCell(S.cells[k])}}}}
-function valCell(c){const x=(c.i+.5)*CELL,y=(c.j+.5)*CELL;let ws=0,s=0;for(const p of S.samples){const d2=(p.x-x)**2+(p.y-y)**2;if(d2>16)continue;const w=1/(d2+.25);ws+=w;s+=w*Math.log(Math.max(p.v,.5))}c.v=ws?Math.exp(s/ws):null}
-function revalNear(x,y){for(const k in S.cells){const c=S.cells[k];if(Math.abs((c.i+.5)*CELL-x)<4.2&&Math.abs((c.j+.5)*CELL-y)<4.2)valCell(c)}}
-function rebuild(){S.cells={};for(const p of S.path)visit(p[0],p[1]);for(const k in S.cells)valCell(S.cells[k])}
+/* ---------- map cells (15 cm) ---------- */
+const cells=new Map(),hash=new Map();let bnd=null,dirty=false,nvStale=false;
+const ck=(i,j)=>i*100003+j;
+const cellAt=(x,y)=>[Math.floor(x/CELL),Math.floor(y/CELL)];
+function insertHash(p){const k=Math.floor(p.x)+','+Math.floor(p.y);let L=hash.get(k);if(!L)hash.set(k,L=[]);L.push(p)}
+function forSamplesNear(x,y,r,fn){for(let a=Math.floor(x-r);a<=Math.floor(x+r);a++)for(let b=Math.floor(y-r);b<=Math.floor(y+r);b++){const L=hash.get(a+','+b);if(!L)continue;for(const p of L){const d2=(p.x-x)**2+(p.y-y)**2;if(d2<=r*r)fn(p,d2)}}}
+function nearestLog(x,y){const bx=Math.floor(x),by=Math.floor(y);let best=null,bd=1e9;
+ for(let r=0;r<=14;r++){for(let a=bx-r;a<=bx+r;a++)for(let b=by-r;b<=by+r;b++){if(Math.max(Math.abs(a-bx),Math.abs(b-by))!==r)continue;const L=hash.get(a+','+b);if(!L)continue;for(const p of L){const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=p}}}if(best&&r>=Math.sqrt(bd))break}
+ return best?Math.log(Math.max(best.v,.5)):null}
+function addCell(i,j){const k=ck(i,j);if(cells.has(k))return;const c={i,j,ws:0,s:0,nv:null};const x=(i+.5)*CELL,y=(j+.5)*CELL;
+ forSamplesNear(x,y,RAD,(p,d2)=>{const w=Math.exp(-d2/(2*SIG*SIG));c.ws+=w;c.s+=w*Math.log(Math.max(p.v,.5))});
+ if(c.ws<.3)c.nv=nearestLog(x,y);
+ cells.set(k,c);if(!bnd)bnd={i0:i,i1:i,j0:j,j1:j};else{if(i<bnd.i0)bnd.i0=i;if(i>bnd.i1)bnd.i1=i;if(j<bnd.j0)bnd.j0=j;if(j>bnd.j1)bnd.j1=j}dirty=true}
+function markDisc(x,y,r){const[i0,j0]=cellAt(x-r,y-r),[i1,j1]=cellAt(x+r,y+r);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const dx=(i+.5)*CELL-x,dy=(j+.5)*CELL-y;if(dx*dx+dy*dy<=r*r)addCell(i,j)}}
+function cellLog(c){if(c.nv==null||c.ws>=.3)return c.ws>0?c.s/c.ws:null;return(c.s+.05*c.nv)/(c.ws+.05)}
+function refreshNv(){for(const c of cells.values())if(c.ws<.3)c.nv=nearestLog((c.i+.5)*CELL,(c.j+.5)*CELL);nvStale=false;dirty=true}
+function trackPath(){const l=S.path[S.path.length-1];if(!l||Math.hypot(l[0]-pos.x,l[1]-pos.y)>.2){S.path.push([+pos.x.toFixed(2),+pos.y.toFixed(2)]);markDisc(pos.x,pos.y,.6);saveSoon()}}
 
-function addStep(){const h=heading();if(!h||paused)return;const L=S.settings.step;pos.x+=h[0]*L;pos.y+=h[1]*L;steps++;S.path.push([+pos.x.toFixed(2),+pos.y.toFixed(2)]);visit(pos.x,pos.y);if(steps%10===0)store.set()}
-function addSample(x,y,v,ping){const p={x:+x.toFixed(2),y:+y.toFixed(2),v:+v.toFixed(1),p:Math.round(ping),t:Date.now(),b:0};
+function addSample(x,y,v,ping){const p={x:+x.toFixed(2),y:+y.toFixed(2),v:+v.toFixed(1),p:Math.round(ping||0),b:0};
  if(!lastBall||Math.hypot(lastBall.x-x,lastBall.y-y)>=S.settings.ball){p.b=1;lastBall=p}
- S.samples.push(p);visit(x,y);revalNear(x,y);store.set();showReading(v,ping)}
+ S.samples.push(p);insertHash(p);const lv=Math.log(Math.max(p.v,.5));
+ const[i0,j0]=cellAt(x-RAD,y-RAD),[i1,j1]=cellAt(x+RAD,y+RAD);
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const c=cells.get(ck(i,j));if(!c)continue;const d2=((i+.5)*CELL-x)**2+((j+.5)*CELL-y)**2;if(d2>RAD*RAD)continue;const w=Math.exp(-d2/(2*SIG*SIG));c.ws+=w;c.s+=w*lv}
+ markDisc(x,y,.5);nvStale=true;dirty=true;saveSoon();showReading(v,ping)}
 function showReading(v,ping){$('mbps').textContent=fmt(v);$('dot').style.color=rgb(heat(v),1);if(ping!=null)$('ping').textContent='ping '+Math.round(ping)+' ms';$('cnt').textContent=S.samples.length+' readings'}
 
-/* ---------- step detection ---------- */
-let accF=9.81,armed=true,lastStep=0;
-function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;lastMotion=performance.now();if(mode!=='live'||paused)return;
- const m=Math.hypot(a.x,a.y,a.z);accF=accF*.8+m*.2;const now=performance.now();
- if(armed&&accF>10.9&&now-lastStep>320){armed=false;lastStep=now;addStep()}else if(!armed&&accF<9.9)armed=true}
+/* heat map image: 1 pixel per 15 cm cell */
+let img=null,imgB=null,texDirty=false;const mc=document.createElement('canvas'),mcx=mc.getContext('2d');
+function rebuildImg(){if(!bnd)return;const P=3,B={i0:bnd.i0-P,i1:bnd.i1+P,j0:bnd.j0-P,j1:bnd.j1+P},w=B.i1-B.i0+1,h=B.j1-B.j0+1;
+ if(!img||img.width!==w||img.height!==h){img=new ImageData(w,h);mc.width=w;mc.height=h}else img.data.fill(0);imgB=B;const d=img.data;
+ for(const c of cells.values()){const lv=cellLog(c);if(lv==null)continue;const col=heat(Math.exp(lv)),o=((B.j1-c.j)*w+(c.i-B.i0))*4;d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=c.ws>=.3?240:175}
+ mcx.putImageData(img,0,0);texDirty=true;dirty=false}
+const imgRect=()=>{const x0=imgB.i0*CELL,y0=imgB.j0*CELL;return[x0,y0,img.width*CELL,img.height*CELL]};
+
+/* ---------- storage ---------- */
+let saveT=0;
+function saveNow(){try{const seen=[];for(const c of cells.values())seen.push(c.i,c.j);localStorage.setItem(KEY,JSON.stringify({samples:S.samples,path:S.path.slice(-6000),seen,settings:S.settings,net:S.net}))}catch(e){}}
+function saveSoon(){const n=performance.now();if(n-saveT>3000){saveT=n;saveNow()}}
+const loadSaved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+function clearMap(){cells.clear();hash.clear();bnd=null;img=null;imgB=null;S.samples=[];S.path=[];lastBall=null;dirty=true}
+function restore(sv){clearMap();S.samples=sv.samples||[];S.path=sv.path||[];Object.assign(S.settings,sv.settings||{});S.net=sv.net||'';
+ for(const p of S.samples)insertHash(p);lastBall=[...S.samples].reverse().find(p=>p.b)||null;
+ const sn=sv.seen||[];for(let k=0;k<sn.length;k+=2)addCell(sn[k],sn[k+1]);const l=S.path[S.path.length-1];if(l)pos={x:l[0],y:l[1]};rebuildImg()}
+
+/* ---------- camera model ---------- */
+const PW=144,PH=256;let fx=1,fy=1;const cxp=PW/2,cyp=PH/2;
+function setIntr(sw,sh){const fl=(Math.max(sw,sh)/2)/Math.tan(FOVL/2);fx=fl*PW/sw;fy=fl*PH/sh}
+function px2ground(M,u,v,Hh){const dx=(u-cxp)/fx,dy=-(v-cyp)/fy;const rx=M[0][0]*dx+M[0][1]*dy-M[0][2],ry=M[1][0]*dx+M[1][1]*dy-M[1][2],rz=M[2][0]*dx+M[2][1]*dy-M[2][2];if(rz>-.08)return null;const t=-Hh/rz;return[t*rx,t*ry]}
+function ground2px(M,gx,gy,Hh){const wz=-Hh,vx=M[0][0]*gx+M[1][0]*gy+M[2][0]*wz,vy=M[0][1]*gx+M[1][1]*gy+M[2][1]*wz,vz=M[0][2]*gx+M[1][2]*gy+M[2][2]*wz,d=-vz;if(d<.05)return null;return[cxp+fx*vx/d,cyp-fy*vy/d]}
+
+/* ---------- floor tracking (visual odometry on the floor plane) ---------- */
+const gc=document.createElement('canvas');gc.width=PW*2;gc.height=PH*2;const gcx=gc.getContext('2d',{willReadFrequently:true});
+function grab(src){gcx.drawImage(src,0,0,PW*2,PH*2);const d=gcx.getImageData(0,0,PW*2,PH*2).data,W4=PW*8,g=new Float32Array(PW*PH);let sum=0;
+ for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const o=y*2*W4+x*8,o2=o+W4;const v=(d[o]+2*d[o+1]+d[o+2]+d[o+4]+2*d[o+5]+d[o+6]+d[o2]+2*d[o2+1]+d[o2+2]+d[o2+4]+2*d[o2+5]+d[o2+6])/16;g[y*PW+x]=v;sum+=v}
+ g.mean=sum/(PW*PH);return g}
+let prevG=null,prevR=null,prevT=0,vel=[0,0],voOkT=-1e9,stepT=-1e9,voQ=0;
+function voProcess(src,t){if(!R)return;const g=grab(src),Rc=R.map(r=>r.slice());
+ if(!prevG||t-prevT>1000){prevG=g;prevR=Rc;prevT=t;return}
+ const dt=(t-prevT)/1000,Hh=S.settings.eye,off=g.mean-prevG.mean,pred=[pos.x+vel[0]*dt,pos.y+vel[1]*dt];
+ if(gyro>170){pos.x=pred[0];pos.y=pred[1];prevG=g;prevR=Rc;prevT=t;return}
+ const cand=[];
+ for(let y=Math.round(PH*.28);y<PH-14;y+=9)for(let x=14;x<PW-14;x+=9){const gr=px2ground(prevR,x,y,Hh);if(!gr)continue;const dd=Math.hypot(gr[0],gr[1]);if(dd<.2||dd>3.5)continue;
+  let s=0,s2=0;for(let j=-4;j<=4;j++){const o=(y+j)*PW+x;for(let i=-4;i<=4;i++){const v=prevG[o+i];s+=v;s2+=v*v}}const va=s2/81-(s/81)**2;if(va>10)cand.push([va,x,y,gr])}
+ cand.sort((a,b)=>b[0]-a[0]);const n=Math.min(cand.length,64);
+ const sad=(x,y,ux,uy)=>{let c=0;for(let j=-4;j<=4;j++){const o0=(y+j)*PW+x,o1=(uy+j)*PW+ux;for(let i=-4;i<=4;i++)c+=Math.abs(prevG[o0+i]-g[o1+i]+off)}return c};
+ const sub=(a,b,c)=>{const q=a-2*b+c;return q>0?Math.max(-.5,Math.min(.5,.5*(a-c)/q)):0};
+ /* match every floor patch; wide=true searches ±24 px coarse-to-fine for big jumps between frames */
+ const collect=wide=>{const ds=[],SR=wide?24:10;
+  for(let k=0;k<n;k++){const[,x,y,gr]=cand[k],Gx=pos.x+gr[0],Gy=pos.y+gr[1],p=ground2px(Rc,Gx-pred[0],Gy-pred[1],Hh);if(!p)continue;
+   const cx=Math.round(p[0]),cy=Math.round(p[1]);if(cx<SR+6||cx>PW-SR-7||cy<SR+6||cy>PH-SR-7)continue;
+   let best=1e12,bx=0,by=0;const st=wide?2:1;
+   for(let dy=-SR;dy<=SR;dy+=st)for(let dx=-SR;dx<=SR;dx+=st){const c=sad(x,y,cx+dx,cy+dy);if(c<best){best=c;bx=dx;by=dy}}
+   if(wide){const b0x=bx,b0y=by;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const c=sad(x,y,cx+b0x+dx,cy+b0y+dy);if(c<best){best=c;bx=b0x+dx;by=b0y+dy}}}
+   if(best>81*16||Math.abs(bx)>=SR||Math.abs(by)>=SR)continue;
+   const ux=cx+bx,uy=cy+by,sx=sub(sad(x,y,ux-1,uy),best,sad(x,y,ux+1,uy)),sy=sub(sad(x,y,ux,uy-1),best,sad(x,y,ux,uy+1));
+   const g1=px2ground(Rc,ux+sx,uy+sy,Hh);if(!g1)continue;ds.push([Gx-g1[0]-pred[0],Gy-g1[1]-pred[1]])}
+  return ds};
+ let ds=collect(false),ok=false;
+ const good=d=>{if(d.length<6)return false;const mx=median(d.map(q=>q[0])),my=median(d.map(q=>q[1]));return d.filter(q=>Math.hypot(q[0]-mx,q[1]-my)<.05).length>=Math.max(5,d.length*.35)};
+ if(!good(ds))ds=collect(true);
+ if(ds.length>=6){const mx=median(ds.map(d=>d[0])),my=median(ds.map(d=>d[1])),inl=ds.filter(d=>Math.hypot(d[0]-mx,d[1]-my)<.05);
+  if(inl.length>=5&&inl.length>=ds.length*.35){const ax=inl.reduce((a,d)=>a+d[0],0)/inl.length,ay=inl.reduce((a,d)=>a+d[1],0)/inl.length,nx=pred[0]+ax,ny=pred[1]+ay,vx=(nx-pos.x)/dt,vy=(ny-pos.y)/dt;
+   if(Math.hypot(vx,vy)<3){vel=[vel[0]*.5+vx*.5,vel[1]*.5+vy*.5];pos.x=nx;pos.y=ny;ok=true;voOkT=t;voQ=inl.length/ds.length}}}
+ if(!ok)vel=[vel[0]*.5,vel[1]*.5];
+ if(ok)for(let y=Math.round(PH*.3);y<PH;y+=14)for(let x=7;x<PW;x+=14){const gr=px2ground(Rc,x,y,Hh);if(gr&&gr[0]*gr[0]+gr[1]*gr[1]<4.4){const c=cellAt(pos.x+gr[0],pos.y+gr[1]);addCell(c[0],c[1])}}
+ trackPath();prevG=g;prevR=Rc;prevT=t}
+
+/* ---------- motion: gyro rate + step fallback ---------- */
+let vf=0,armed=true,lastStep=0;
+function onMotion(e){lastMotion=performance.now();const rr=e.rotationRate;if(rr&&rr.alpha!=null)gyro=Math.hypot(rr.alpha,rr.beta,rr.gamma);
+ if(mode!=='live'||paused)return;const a=e.acceleration,gi=e.accelerationIncludingGravity;if(!gi||gi.x==null)return;let vert;
+ if(a&&a.x!=null){const gx=gi.x-a.x,gy=gi.y-a.y,gz=gi.z-a.z,gm=Math.hypot(gx,gy,gz)||1;vert=Math.abs((a.x*gx+a.y*gy+a.z*gz)/gm)}else vert=Math.abs(Math.hypot(gi.x,gi.y,gi.z)-9.81);
+ vf=vf*.7+vert*.3;const now=performance.now();
+ if(armed&&vf>1.1&&now-lastStep>300){armed=false;lastStep=now;if(now-voOkT>800){const h=heading();if(h){pos.x+=h[0]*S.settings.step;pos.y+=h[1]*S.settings.step;stepT=now;trackPath()}}}else if(!armed&&vf<.45)armed=true}
 function onOrient(e){if(e.alpha==null)return;R=rot(e.alpha,e.beta,e.gamma)}
 
 /* ---------- speed test ---------- */
 const CF='https://speed.cloudflare.com/__down?bytes=';
-const FALLBACK='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-let bytes=400000,useFallback=false;
-async function timed(url){const t0=performance.now();const r=await fetch(url,{cache:'no-store',mode:'cors'});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();return{dt:performance.now()-t0,n:b.byteLength}}
-async function ping(){const u=useFallback?FALLBACK.replace('three.module.js','three.module.min.js')+'?h='+Math.random():CF+'0&r='+Math.random();const t0=performance.now();const r=await fetch(u,{cache:'no-store',method:useFallback?'HEAD':'GET'});await r.arrayBuffer();return performance.now()-t0}
-async function measure(){const p0={...pos};let pg=null;
- try{pg=await ping()}catch(e){useFallback=!useFallback;try{pg=await ping()}catch(e2){throw e2}}
- const u=useFallback?FALLBACK+'?r='+Math.random():CF+bytes+'&r='+Math.random();
- const {dt,n}=await timed(u);const eff=Math.max(dt-pg*.9,8);const mbps=n*8/eff/1000;
- if(!useFallback)bytes=Math.round(Math.min(12e6,Math.max(2e5,n*650/eff)));
+let bytes=400000;
+async function measure(){const p0={x:pos.x,y:pos.y};let t0=performance.now();let r=await fetch(CF+'0&r='+Math.random(),{cache:'no-store'});await r.arrayBuffer();const pg=performance.now()-t0;
+ t0=performance.now();r=await fetch(CF+bytes+'&r='+Math.random(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const n=(await r.arrayBuffer()).byteLength,dt=performance.now()-t0;
+ const eff=Math.max(dt-pg*.9,8),mbps=n*8/eff/1000;bytes=Math.round(Math.min(12e6,Math.max(1.5e5,n*450/eff)));
  return{v:mbps,ping:pg,x:(p0.x+pos.x)/2,y:(p0.y+pos.y)/2}}
-async function testLoop(){let fails=0;while(running){
- if(paused||mode!=='live'){await sleep(400);continue}
- try{const r=await measure();fails=0;if(running&&!paused)addSample(r.x,r.y,r.v,r.ping)}
- catch(e){fails++;if(fails===3)toast('Speed test can’t reach the internet. Check your Wi-Fi connection.',4000);await sleep(1500)}
- await sleep(900)}}
+async function testLoop(){let fails=0;while(running&&mode==='live'){if(paused){await sleep(400);continue}
+ try{const r=await measure();fails=0;if(running&&!paused)addSample(r.x,r.y,r.v,r.ping)}catch(e){fails++;if(fails===3)toast('Speed test can’t reach the internet. Check your Wi-Fi.',4000);await sleep(1500)}
+ await sleep(200)}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-/* ---------- demo simulation ---------- */
-const ROUTER={x:3.5,y:7};const WALLS=[[0,5,7,5],[4,0,4,5],[7,0,7,12],[0,9,3,9]];
-const ROUTE=[[1,1],[3,1],[3,4],[1,4],[1,6.5],[5.5,6.5],[5.5,11],[1.5,11],[1.5,8],[5,8],[5.5,3],[5.5,1],[9,1],[9,11],[8,6],[2,2]];
-let di=0,dprog=0,dpos={x:1,y:1},dTimer=0,dAng=0;
+/* ---------- WebGL: smooth heat carpet + demo floor ---------- */
+const VS='attribute vec2 aP;uniform mat3 uM;uniform vec3 uC;uniform vec2 uF;varying vec2 vW;void main(){vW=aP;vec3 v=uM*(vec3(aP,0.0)-uC);gl_Position=vec4(v.x*uF.x,v.y*uF.y,0.0,-v.z);}';
+const FS='precision highp float;varying vec2 vW;uniform int uMode;uniform sampler2D uT;uniform vec4 uB;uniform float uA;uniform vec3 uC;'+
+'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
+'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}'+
+'void main(){if(uMode==0){vec2 uv=vec2((vW.x-uB.x)/uB.z,(uB.y+uB.w-vW.y)/uB.w);gl_FragColor=texture2D(uT,uv)*uA;}else{'+
+'float row=floor(vW.y/0.18);float off=h(vec2(row,3.0))*1.4;float col=floor((vW.x+off)/1.4);vec2 id=vec2(col,row);'+
+'float g=0.42+0.25*h(id)+n(vec2(vW.x*2.5,vW.y*45.0)+id*7.0)*0.22+n(vW*9.0)*0.18+n(vW*33.0)*0.14;'+
+'float sy=fract(vW.y/0.18)*0.18,sx=fract((vW.x+off)/1.4)*1.4;float seam=smoothstep(0.0,0.01,sy)*smoothstep(0.0,0.01,sx);'+
+'vec3 c=vec3(0.62,0.43,0.27)*g*mix(0.35,1.0,seam);float d=length(vW-uC.xy);gl_FragColor=vec4(mix(c,vec3(0.17,0.16,0.16),smoothstep(5.0,13.0,d)),1.0);}}';
+function makeGL(cv){const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});if(!gl)return null;
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(p,0,'aP');gl.linkProgram(p);
+ const L={};for(const u of['uM','uC','uF','uMode','uT','uB','uA'])L[u]=gl.getUniformLocation(p,u);
+ const buf=gl.createBuffer(),tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+ for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);return{gl,p,L,buf,tex}}
+const matOf=M=>new Float32Array([M[0][0],M[0][1],M[0][2],M[1][0],M[1][1],M[1][2],M[2][0],M[2][1],M[2][2]]);
+function glQuad(G,o,r){const{gl,L}=G;gl.useProgram(G.p);gl.uniformMatrix3fv(L.uM,false,o.M);gl.uniform3f(L.uC,o.C[0],o.C[1],o.C[2]);gl.uniform2f(L.uF,o.F[0],o.F[1]);gl.uniform1i(L.uMode,o.mode);gl.uniform1f(L.uA,o.A||1);gl.uniform1i(L.uT,0);if(o.B)gl.uniform4f(L.uB,o.B[0],o.B[1],o.B[2],o.B[3]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,G.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([r[0],r[1],r[2],r[1],r[2],r[3],r[0],r[1],r[2],r[3],r[0],r[3]]),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,6)}
+const glc=$('gl'),GLm=makeGL(glc);const simc=document.createElement('canvas');simc.width=288;simc.height=512;let GLs=null;
+
+/* ---------- demo house ---------- */
+const ROUTER={x:3.5,y:7},WALLS=[[0,5,7,5],[4,0,4,5],[7,0,7,12],[0,9,3,9]];
+const ROUTE=[[1,1],[3.2,1],[3.2,4],[1,4],[1,6.5],[5.5,6.5],[5.5,11],[1.5,11],[1.5,8],[5,8],[5.5,3],[5.5,1],[9,1],[9,11],[8,6],[2,2]];
+let si=0,sprog=0,syaw=0,simT=0;
 function segHit(ax,ay,bx,by,cx,cy,dx,dy){const d=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!d)return 0;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/d,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/d;return t>0&&t<1&&u>0&&u<1}
-function simSpeed(x,y){const d=Math.hypot(x-ROUTER.x,y-ROUTER.y);let walls=0;for(const w of WALLS)walls+=segHit(x,y,ROUTER.x,ROUTER.y,...w);return Math.max(1.2,520*Math.exp(-d/4.2)*Math.pow(.42,walls)*(.85+Math.random()*.3))}
-function demoTick(dt){const a=ROUTE[di],b=ROUTE[(di+1)%ROUTE.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);dprog+=dt*0.9/len;if(dprog>=1){dprog=0;di=(di+1)%ROUTE.length}
- const t=dprog;dpos={x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t};const tgt=Math.atan2(-(b[0]-a[0]),b[1]-a[1]);let dA=tgt-dAng;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;dAng+=dA*Math.min(1,dt*3);
- R=rot(dAng*180/Math.PI,62+Math.sin(performance.now()/700)*2,Math.sin(performance.now()/900)*2);
- if(Math.hypot(dpos.x-pos.x,dpos.y-pos.y)>=S.settings.step){pos.x=dpos.x;pos.y=dpos.y;S.path.push([+pos.x.toFixed(2),+pos.y.toFixed(2)]);visit(pos.x,pos.y)}
- dTimer+=dt;if(dTimer>1.1){dTimer=0;addSample(pos.x,pos.y,simSpeed(pos.x,pos.y),8+Math.random()*14)}}
+function simSpeed(x,y){const d=Math.hypot(x-ROUTER.x,y-ROUTER.y);let w=0;for(const s of WALLS)w+=segHit(x,y,ROUTER.x,ROUTER.y,...s);return Math.max(1.2,520*Math.exp(-d/4.2)*Math.pow(.42,w)*(.88+Math.random()*.24))}
+function simTick(dt){const a=ROUTE[si],b=ROUTE[(si+1)%ROUTE.length],tg=Math.atan2(-(b[0]-a[0]),b[1]-a[1]);let dA=tg-syaw;while(dA>Math.PI)dA-=2*Math.PI;while(dA<-Math.PI)dA+=2*Math.PI;
+ let turn=0;if(Math.abs(dA)>.03){turn=Math.sign(dA)*Math.min(Math.abs(dA),1.5*dt);syaw+=turn}else{sprog+=dt*.85/Math.hypot(b[0]-a[0],b[1]-a[1]);if(sprog>=1){sprog=0;si=(si+1)%ROUTE.length}}
+ truth={x:a[0]+(b[0]-a[0])*sprog,y:a[1]+(b[1]-a[1])*sprog};const tt=performance.now()/1000;
+ R=rot(syaw*180/Math.PI,50+Math.sin(tt*5.5)*1.5,Math.sin(tt*2.7)*1.5);gyro=Math.abs(turn/dt)*57.3;
+ simT+=dt;if(simT>.8){simT=0;addSample(pos.x,pos.y,simSpeed(truth.x,truth.y),8+Math.random()*12)}}
 
 /* ---------- rendering ---------- */
-const cv=$('cv'),cx=cv.getContext('2d'),cam=$('cam');let W=0,H=0,DPR=1,F=600;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);focal()}
-function focal(){const vw=cam.videoWidth||3,vh=cam.videoHeight||4;const sc=Math.max(W/vw,H/vh);const dispShort=Math.min(vw,vh)*sc*(W<H?1:1);/* short side of sensor ~57deg */F=(W<H?vw*sc:vh*sc)/2/Math.tan(28.5*Math.PI/180);if(!camOK)F=Math.max(W,H)/2/Math.tan(33*Math.PI/180)}
-function proj(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-S.settings.eye;const vx=R[0][0]*dx+R[1][0]*dy+R[2][0]*dz,vy=R[0][1]*dx+R[1][1]*dy+R[2][1]*dz,vz=R[0][2]*dx+R[1][2]*dy+R[2][2]*dz;const d=-vz;if(d<.12)return null;return[W/2+F*vx/d,H/2-F*vy/d,d]}
-function drawFakeRoom(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a2129');g.addColorStop(.5,'#232b33');g.addColorStop(1,'#2e2822');cx.fillStyle=g;cx.fillRect(0,0,W,H);
- cx.strokeStyle='rgba(255,255,255,.07)';cx.lineWidth=1;const bx=Math.floor(pos.x),by=Math.floor(pos.y);
- for(let k=-12;k<=12;k++){line3(bx+k,by-12,bx+k,by+12);line3(bx-12,by+k,bx+12,by+k)}}
-function line3(x1,y1,x2,y2){const n=24;let prev=null;cx.beginPath();for(let s=0;s<=n;s++){const p=proj(x1+(x2-x1)*s/n,y1+(y2-y1)*s/n,0);if(p&&prev)cx.lineTo(p[0],p[1]);else if(p)cx.moveTo(p[0],p[1]);prev=p}cx.stroke()}
-function render(){cx.clearRect(0,0,W,H);if(!R)return;if(mode==='demo'&&!camOK)drawFakeRoom();
- const vc=new Map(),V=(i,j)=>{const k=ck(i,j);if(vc.has(k))return vc.get(k);const p=proj(i*CELL,j*CELL,0.01);vc.set(k,p);return p};
- const list=[];for(const k in S.cells){const c=S.cells[k];if(c.v==null)continue;const ccx=(c.i+.5)*CELL,ccy=(c.j+.5)*CELL,dist=Math.hypot(ccx-pos.x,ccy-pos.y);if(dist>14)continue;list.push([dist,c])}
- list.sort((a,b)=>b[0]-a[0]);
- for(const[dist,c]of list){const a=V(c.i,c.j),b=V(c.i+1,c.j),d=V(c.i+1,c.j+1),e=V(c.i,c.j+1);if(!a||!b||!d||!e)continue;
-  const fade=Math.min(1,(14-dist)/4);cx.fillStyle=rgb(heat(c.v),.5*fade);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.lineTo(d[0],d[1]);cx.lineTo(e[0],e[1]);cx.closePath();cx.fill()}
- const t=performance.now()/1000,balls=[];
- for(const p of S.samples){if(!p.b)continue;const dist=Math.hypot(p.x-pos.x,p.y-pos.y);if(dist>16)continue;const z=0.8+Math.sin(t*1.6+p.x*2+p.y)*0.05;const q=proj(p.x,p.y,z);if(!q)continue;balls.push([q,p,proj(p.x,p.y,0.01)])}
+const cv=$('cv'),cx=cv.getContext('2d'),cam=$('cam');let W=0,H=0,DPR=1,Fd=600;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);glc.width=W*DPR;glc.height=H*DPR;focal()}
+function focal(){const vw=mode==='live'&&cam.videoWidth?cam.videoWidth:720,vh=mode==='live'&&cam.videoHeight?cam.videoHeight:1280,sc=Math.max(W/vw,H/vh);Fd=(Math.max(vw,vh)*sc/2)/Math.tan(FOVL/2);if(mode==='live'&&cam.videoWidth)setIntr(cam.videoWidth,cam.videoHeight)}
+function proj(x,y,z){const dx=x-pos.x,dy=y-pos.y,dz=z-S.settings.eye,vx=R[0][0]*dx+R[1][0]*dy+R[2][0]*dz,vy=R[0][1]*dx+R[1][1]*dy+R[2][1]*dz,vz=R[0][2]*dx+R[1][2]*dy+R[2][2]*dz,d=-vz;if(d<.12)return null;return[W/2+Fd*vx/d,H/2-Fd*vy/d,d]}
+function renderGL(){if(!GLm||!R)return;const gl=GLm.gl;gl.viewport(0,0,glc.width,glc.height);
+ if(mode==='sim')gl.clearColor(.2,.19,.19,1);else gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ const M=matOf(R),F=[Fd/(W/2),Fd/(H/2)],e=S.settings.eye;
+ if(mode==='sim')glQuad(GLm,{M,C:[truth.x,truth.y,e],F,mode:1},[truth.x-60,truth.y-60,truth.x+60,truth.y+60]);
+ if(img&&S.samples.length){gl.bindTexture(gl.TEXTURE_2D,GLm.tex);if(texDirty){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);texDirty=false}
+  const r=imgRect();glQuad(GLm,{M,C:[pos.x,pos.y,e],F,mode:0,B:r,A:.6},[r[0],r[1],r[0]+r[2],r[1]+r[3]])}}
+function renderSimCam(){if(!GLs)GLs=makeGL(simc);const gl=GLs.gl;gl.viewport(0,0,288,512);gl.clearColor(.2,.19,.19,1);gl.clear(gl.COLOR_BUFFER_BIT);const Fs=256/Math.tan(FOVL/2);
+ glQuad(GLs,{M:matOf(R),C:[truth.x,truth.y,S.settings.eye],F:[Fs/144,Fs/256],mode:1},[truth.x-40,truth.y-40,truth.x+40,truth.y+40])}
+function render2D(){cx.clearRect(0,0,W,H);if(!R)return;const t=performance.now()/1000,balls=[];
+ for(const p of S.samples){if(!p.b)continue;if(Math.hypot(p.x-pos.x,p.y-pos.y)>12)continue;const q=proj(p.x,p.y,.8+Math.sin(t*1.6+p.x*2+p.y)*.05);if(q)balls.push([q,p,proj(p.x,p.y,.01)])}
  balls.sort((a,b)=>b[0][2]-a[0][2]);
- for(const[q,p,sh]of balls){const r=Math.max(4,F*0.12/q[2]),col=heat(p.v);
-  if(sh){cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(sh[0],sh[1],r*.9,r*.3,0,0,7);cx.fill()}
-  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;if(sh){cx.beginPath();cx.moveTo(q[0],q[1]+r);cx.lineTo(sh[0],sh[1]);cx.stroke()}
+ for(const[q,p,sh]of balls){const r=Math.max(4,Fd*.1/q[2]),col=heat(p.v);
+  if(sh){cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(sh[0],sh[1],r*.9,r*.3,0,0,7);cx.fill();cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1;cx.beginPath();cx.moveTo(q[0],q[1]+r);cx.lineTo(sh[0],sh[1]);cx.stroke()}
   const g=cx.createRadialGradient(q[0]-r*.35,q[1]-r*.4,r*.1,q[0],q[1],r);g.addColorStop(0,'#fff');g.addColorStop(.3,rgb(col.map(c=>Math.min(255,c+70)),1));g.addColorStop(1,rgb(col.map(c=>c*.55),1));
-  cx.shadowColor=rgb(col,.8);cx.shadowBlur=r*.8;cx.fillStyle=g;cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fill();cx.shadowBlur=0;
-  const fs=Math.max(11,Math.min(26,r*.75)),label=fmt(p.v)+' Mbps';cx.font=`700 ${fs}px -apple-system,Segoe UI,sans-serif`;const tw=cx.measureText(label).width;const ly=q[1]-r-fs*.9;
-  cx.fillStyle='rgba(8,12,16,.72)';rr(q[0]-tw/2-7,ly-fs*.8,tw+14,fs*1.35,fs*.6);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(label,q[0],ly+fs*.15)}}
-function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+  cx.fillStyle=g;cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fill();
+  const fs=Math.max(11,Math.min(24,r*.75)),label=fmt(p.v)+' Mbps';cx.font=`700 ${fs}px -apple-system,Segoe UI,sans-serif`;const tw=cx.measureText(label).width,ly=q[1]-r-fs*.9;
+  cx.fillStyle='rgba(8,12,16,.72)';rr(cx,q[0]-tw/2-7,ly-fs*.8,tw+14,fs*1.35,fs*.6);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(label,q[0],ly+fs*.15)}}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function arrow(c,x,y){const hd=heading()||[0,1];c.save();c.translate(x,y);c.rotate(Math.atan2(hd[0],hd[1]));c.fillStyle='#fff';c.strokeStyle='#0b0f14';c.lineWidth=2;c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,3);c.lineTo(-6,7);c.closePath();c.stroke();c.fill();c.restore()}
+function drawMini(){const c=$('mini'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==w*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ if(img){const r=imgRect(),span=10,sc=w/span;x.imageSmoothingEnabled=true;x.drawImage(mc,w/2+(r[0]-pos.x)*sc,h/2-(r[1]+r[3]-pos.y)*sc,r[2]*sc,r[3]*sc)}arrow(x,w/2,h/2)}
 
-/* top-down map (used for minimap and full map) */
-function topDown(c,follow){const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- let minx=pos.x-4,maxx=pos.x+4,miny=pos.y-4,maxy=pos.y+4;if(!follow){for(const k in S.cells){const q=S.cells[k];minx=Math.min(minx,q.i*CELL);maxx=Math.max(maxx,(q.i+1)*CELL);miny=Math.min(miny,q.j*CELL);maxy=Math.max(maxy,(q.j+1)*CELL)}}
- const pad=follow?6:20,sc=Math.min((w-pad*2)/(maxx-minx),(h-pad*2)/(maxy-miny)),ox=w/2-(minx+maxx)/2*sc,oy=h/2+(miny+maxy)/2*sc,X=x=>ox+x*sc,Y=y=>oy-y*sc;
- for(const k in S.cells){const q=S.cells[k];ctx.fillStyle=q.v==null?'rgba(255,255,255,.08)':rgb(heat(q.v),.85);ctx.fillRect(X(q.i*CELL),Y((q.j+1)*CELL),CELL*sc+.6,CELL*sc+.6)}
- if(!follow){ctx.font='600 12px -apple-system,Segoe UI,sans-serif';ctx.textAlign='center';for(const p of S.samples){if(!p.b)continue;ctx.fillStyle='rgba(8,12,16,.75)';const l=fmt(p.v);const tw=ctx.measureText(l).width+8;ctx.fillRect(X(p.x)-tw/2,Y(p.y)-8,tw,16);ctx.fillStyle='#fff';ctx.fillText(l,X(p.x),Y(p.y)+4)}}
- const hd=heading()||[0,1];ctx.save();ctx.translate(X(pos.x),Y(pos.y));ctx.rotate(Math.atan2(hd[0],hd[1]));ctx.fillStyle='#fff';ctx.strokeStyle='#0b0f14';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,3);ctx.lineTo(-6,7);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()}
+/* ---------- main loop ---------- */
+let lastT=performance.now(),hudT=0,nvT=0,imgT=0,newFrame=false;
+function onFrame(){newFrame=true;if(cam.requestVideoFrameCallback)cam.requestVideoFrameCallback(onFrame)}
+function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+ if(running&&!paused){if(mode==='sim'){simTick(dt);renderSimCam();voProcess(simc,now)}else if(mode==='live'&&camOK&&(newFrame||!cam.requestVideoFrameCallback)){newFrame=false;voProcess(cam,now)}}
+ if(running){if(nvStale&&now-nvT>2000){nvT=now;refreshNv()}if(dirty&&now-imgT>300){imgT=now;rebuildImg()}renderGL();render2D();
+  if(now-hudT>250){hudT=now;drawMini();hud(now)}}
+ requestAnimationFrame(loop)}
+function hud(now){$('area').textContent=Math.round(cells.size*CELL*CELL)+' m² mapped';let col,txt;
+ if(paused){col='#9aa7b4';txt='Paused'}else if(now-voOkT<600){col='#3bd48a';txt='Tracking the floor'}else if(now-stepT<2500){col='#ffd23f';txt='Floor not visible: counting steps'}else{col='#f46036';txt='Point the camera at the floor'}
+ $('trackDot').style.background=col;$('trackTxt').textContent=txt;$('hint').style.display=(S.path.length<15&&mode==='live')||txt.startsWith('Point')?'block':'none'}
 
-let lastT=performance.now(),miniT=0;
-function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;if(running){if(mode==='demo'&&!paused)demoTick(dt);render();miniT+=dt;if(miniT>.25){miniT=0;topDown($('mini'),true)}
- if(mode==='live'){$('hint').style.display=steps<3?'block':'none';$('stepBtn').style.display=now-lastMotion>3000?'block':'none'}}requestAnimationFrame(loop)}
+/* ---------- map sheet ---------- */
+let BT=null;
+function drawBig(){const c=$('big'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ if(dirty)rebuildImg();if(!img){x.fillStyle='#9aa7b4';x.font='15px -apple-system,Segoe UI,sans-serif';x.textAlign='center';x.fillText('Walk around to build your map',w/2,h/2);return}
+ const r=imgRect(),pad=18,sc=Math.min((w-2*pad)/r[2],(h-2*pad)/r[3]),ox=(w-r[2]*sc)/2,oy=(h-r[3]*sc)/2,X=v=>ox+(v-r[0])*sc,Y=v=>oy+(r[1]+r[3]-v)*sc;BT={r,sc,ox,oy};
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(mc,ox,oy,r[2]*sc,r[3]*sc);
+ x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=1.5;x.beginPath();S.path.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();
+ x.font='600 12px -apple-system,Segoe UI,sans-serif';x.textAlign='center';const placed=[];
+ for(const p of S.samples){if(!p.b)continue;const l=fmt(p.v),tw=x.measureText(l).width+10,px=X(p.x),py=Y(p.y);if(placed.some(q=>Math.abs(q[0]-px)<(tw+q[2])/2&&Math.abs(q[1]-py)<18))continue;placed.push([px,py,tw]);x.fillStyle='rgba(8,12,16,.78)';rr(x,px-tw/2,py-9,tw,18,9);x.fill();x.fillStyle='#fff';x.fillText(l,px,py+4)}
+ arrow(x,X(pos.x),Y(pos.y));const m1=sc;x.fillStyle='#fff';x.fillRect(14,h-16,m1,3);x.textAlign='left';x.fillText('1 m',14+m1+6,h-11)}
+$('big').addEventListener('click',e=>{if(!BT)return;const b=$('big').getBoundingClientRect(),px=e.clientX-b.left,py=e.clientY-b.top,wx=BT.r[0]+(px-BT.ox)/BT.sc,wy=BT.r[1]+BT.r[3]-(py-BT.oy)/BT.sc,[i,j]=cellAt(wx,wy),c=cells.get(ck(i,j)),lv=c&&cellLog(c);
+ $('tapInfo').textContent=lv!=null&&c?`About ${fmt(Math.exp(lv))} Mbps here${c.ws<.3?' (estimated, no reading nearby)':''}`:'Not mapped here yet'});
+function openMap(){$('sheet').style.display='flex';$('shTitle').textContent=S.net?S.net+' map':'Your Wi-Fi map';const vs=S.samples.map(p=>p.v);
+ if(vs.length){$('sAvg').textContent=fmt(vs.reduce((a,b)=>a+b,0)/vs.length)+' Mbps';$('sMax').textContent=fmt(Math.max(...vs))+' Mbps';$('sMin').textContent=fmt(Math.min(...vs))+' Mbps'}else['sAvg','sMax','sMin'].forEach(i=>$(i).textContent='--');
+ $('sArea').textContent=Math.round(cells.size*CELL*CELL)+' m²';requestAnimationFrame(drawBig)}
 
 /* ---------- UI ---------- */
 let tt;function toast(m,ms=2500){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
-function load(saved){if(saved){S.samples=saved.samples||[];S.path=saved.path||[];Object.assign(S.settings,saved.settings||{});S.net=saved.net||'';const l=S.path[S.path.length-1];if(l){pos={x:l[0],y:l[1]}}lastBall=[...S.samples].reverse().find(p=>p.b)||null;rebuild()}}
-function reset(){S.samples=[];S.path=[[0,0]];S.cells={};pos={x:0,y:0};lastBall=null;steps=0;visit(0,0)}
-async function startCamera(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});cam.srcObject=st;await cam.play().catch(()=>{});camOK=true;cam.onloadedmetadata=focal;focal();return true}catch(e){camOK=false;return false}}
+async function startCamera(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});cam.srcObject=st;await cam.play().catch(()=>{});camOK=true;cam.onloadedmetadata=focal;cam.onresize=focal;if(cam.requestVideoFrameCallback)cam.requestVideoFrameCallback(onFrame);return true}catch(e){camOK=false;return false}}
 async function begin(kind,keep){
  let perm=null;try{const ps=[];if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)ps.push(DeviceOrientationEvent.requestPermission());if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)ps.push(DeviceMotionEvent.requestPermission());if(ps.length)perm=(await Promise.all(ps.map(p=>p.catch(()=>'denied')))).every(x=>x==='granted')}catch(e){}
- S.net=$('net').value.trim();
- if(!keep){reset()}
- mode=kind;
- if(kind==='live'){const ok=await startCamera();if(!ok){toast('Camera blocked here, so showing the demo instead.',4000);mode='demo';reset()}else{addEventListener('deviceorientation',onOrient);addEventListener('devicemotion',onMotion);if(perm===false)toast('Motion access was denied. Tap Step as you walk, or enable it in Settings → Safari.',5000)}}
- if(mode==='demo'){camOK=false;cam.srcObject=null;di=0;dprog=0;pos={x:1,y:1};S.path=[[1,1]];S.cells={};visit(1,1)}
- $('start').style.display='none';$('hud').style.display='block';$('netl').textContent=S.net?S.net:(mode==='demo'?'Demo house':'');
- resize();running=true;paused=false;$('pause').textContent='Pause';$('pause').classList.add('on');
- $('hint').style.display='none';$('stepBtn').style.display='none';if(mode==='live')testLoop();else toast('Demo: a simulated walk through a 3-room home',3000)}
-function exitApp(){running=false;mode='';if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>t.stop());cam.srcObject=null}removeEventListener('deviceorientation',onOrient);removeEventListener('devicemotion',onMotion);store.set();$('hud').style.display='none';$('start').style.display='block';cx.clearRect(0,0,W,H);initStart()}
-function openMap(){$('sheet').style.display='flex';$('shTitle').textContent=S.net?S.net+' map':'Your Wi-Fi map';const vs=S.samples.map(p=>p.v);
- if(vs.length){const avg=vs.reduce((a,b)=>a+b,0)/vs.length;$('sAvg').textContent=fmt(avg)+' Mbps';$('sMax').textContent=fmt(Math.max(...vs))+' Mbps';$('sMin').textContent=fmt(Math.min(...vs))+' Mbps'}else['sAvg','sMax','sMin'].forEach(i=>$(i).textContent='--');
- requestAnimationFrame(()=>topDown($('big'),false))}
-function initStart(){const sv=store.get();$('resume').hidden=!(sv&&sv.samples&&sv.samples.length);if(sv&&sv.net&&!$('net').value)$('net').value=sv.net;
- const framed=window.top!==window.self;const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
- $('sandboxNote').hidden=!framed;$('install').hidden=standalone;}
+ S.net=$('net').value.trim();if(!keep){clearMap();pos={x:0,y:0}}prevG=null;vel=[0,0];mode=kind;
+ if(kind==='live'){const ok=await startCamera();if(!ok){toast('Camera blocked here, so showing the demo instead.',4000);mode='sim'}else{addEventListener('deviceorientation',onOrient);addEventListener('devicemotion',onMotion);if(perm===false)toast('Motion access was denied. Enable it in Settings → Safari → Motion & Orientation Access.',6000)}}
+ if(mode==='sim'){clearMap();camOK=false;cam.srcObject=null;si=0;sprog=0;syaw=0;truth={x:1,y:1};pos={x:1,y:1};setIntr(288,512);toast('Demo: a simulated walk through a 3-room home, tracked from the floor',3500)}
+ else{markDisc(pos.x,pos.y,.6)}
+ document.body.classList.add('run');$('start').style.display='none';$('hud').style.display='block';resize();running=true;paused=false;$('pause').textContent='Pause';$('pause').classList.add('on');
+ if(mode==='live')testLoop()}
+function exitApp(){running=false;if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>t.stop());cam.srcObject=null}removeEventListener('deviceorientation',onOrient);removeEventListener('devicemotion',onMotion);if(mode==='live')saveNow();mode='';document.body.classList.remove('run');$('hud').style.display='none';$('start').style.display='block';cx.clearRect(0,0,W,H);if(GLm){GLm.gl.clearColor(0,0,0,0);GLm.gl.clear(GLm.gl.COLOR_BUFFER_BIT)}initStart()}
+function initStart(){const sv=loadSaved();$('resume').hidden=!(sv&&sv.samples&&sv.samples.length);if(sv&&sv.net&&!$('net').value)$('net').value=sv.net;
+ const framed=window.top!==window.self,standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('sandboxNote').hidden=!framed;$('realApp').hidden=!framed;$('install').hidden=standalone}
 function syncSet(){$('sl').value=S.settings.step;$('eh').value=S.settings.eye;$('bs').value=S.settings.ball;$('slv').textContent=S.settings.step.toFixed(2)+' m';$('ehv').textContent=S.settings.eye.toFixed(2)+' m';$('bsv').textContent='every '+S.settings.ball.toFixed(1)+' m'}
 
 $('go').onclick=()=>begin('live',false);
-$('demo').onclick=()=>begin('demo',false);
-$('resume').onclick=()=>{load(store.get());begin('live',true)};
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').classList.toggle('on',!paused)};
-$('mapBtn').onclick=openMap;$('shClose').onclick=()=>$('sheet').style.display='none';
+$('demo').onclick=()=>begin('sim',false);
+$('resume').onclick=()=>{const sv=loadSaved();if(sv)restore(sv);begin('live',true)};
+$('pause').onclick=()=>{paused=!paused;prevG=null;$('pause').textContent=paused?'Resume':'Pause';$('pause').classList.toggle('on',!paused)};
+$('mapBtn').onclick=openMap;$('shClose').onclick=()=>{$('sheet').style.display='none';prevG=null};
 $('endBtn').onclick=exitApp;
-$('stepBtn').onclick=()=>{addStep();toast('Step added',700)};
-$('setBtn').onclick=()=>{syncSet();$('settings').style.display='block'};$('setDone').onclick=()=>{$('settings').style.display='none';store.set()};
+$('setBtn').onclick=()=>{syncSet();$('settings').style.display='block'};$('setDone').onclick=()=>{$('settings').style.display='none';saveNow()};
 $('sl').oninput=e=>{S.settings.step=+e.target.value;syncSet()};$('eh').oninput=e=>{S.settings.eye=+e.target.value;syncSet()};$('bs').oninput=e=>{S.settings.ball=+e.target.value;syncSet()};
-$('clear').onclick=()=>{reset();if(mode==='demo'){pos={x:1,y:1};S.path=[[1,1]];S.cells={};visit(1,1)}store.set();openMap();$('mbps').textContent='--';$('cnt').textContent='0 readings'};
-$('copy').onclick=async()=>{const vs=S.samples.map(p=>p.v);const txt=vs.length?`Wi-Fi map${S.net?' – '+S.net:''}: ${vs.length} readings, avg ${fmt(vs.reduce((a,b)=>a+b,0)/vs.length)} Mbps, best ${fmt(Math.max(...vs))} Mbps, worst ${fmt(Math.min(...vs))} Mbps.`:'No readings yet.';try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy summary',1500)};
+$('clear').onclick=()=>{clearMap();if(mode==='sim'){pos={x:truth.x,y:truth.y}}markDisc(pos.x,pos.y,.6);if(mode==='live')saveNow();openMap();$('mbps').textContent='--';$('cnt').textContent='0 readings'};
+$('copy').onclick=async()=>{const vs=S.samples.map(p=>p.v);const txt=vs.length?`Wi-Fi map${S.net?' – '+S.net:''}: ${Math.round(cells.size*CELL*CELL)} m² mapped, ${vs.length} readings, avg ${fmt(vs.reduce((a,b)=>a+b,0)/vs.length)} Mbps, best ${fmt(Math.max(...vs))} Mbps, worst ${fmt(Math.min(...vs))} Mbps.`:'No readings yet.';try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy summary',1500)};
+$('share').onclick=()=>{$('big').toBlob(async b=>{if(!b)return;const f=new File([b],'wifi-map.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Wi-Fi map'});return}}catch(e){return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='wifi-map.png';a.click()},'image/png')};
 addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='live')saveNow()});
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{});
 initStart();resize();requestAnimationFrame(loop);
-window.__wm={S,get pos(){return pos},get mode(){return mode}};
+window.__wm={S,cells,get pos(){return pos},get truth(){return truth},get mode(){return mode},get voQ(){return voQ},get voOkT(){return voOkT}};
 }
 </script>
 </body>
